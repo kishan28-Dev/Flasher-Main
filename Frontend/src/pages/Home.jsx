@@ -131,10 +131,10 @@ const Home = () => {
       <section className="py-20 px-4 bg-black">
         <SectionHeader>CHOOSE YOUR POISON</SectionHeader>
         <div className="container mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <StyleCard to="/style/old-money" image="https://images.unsplash.com/photo-1620953940480-3535bf530635?w=500" title="Old Money" />
-            <StyleCard to="/style/streetwear" image="https://images.unsplash.com/photo-1577983095325-174f7830b50a?w=500" title="Streetwear" />
-            <StyleCard to="/style/ethnic" image="https://images.unsplash.com/photo-1622353457229-282a54b32a0c?w=500" title="Ethnic" />
-            <StyleCard to="/style/formals" image="https://images.unsplash.com/photo-1593032465175-3a3283794692?w=500" title="Formals" />
+            <StyleCard to="/style/old-money" image="https://www.finelegends.com/cdn/shop/files/a7f622396a062979dac4cf87606724ae.jpg?v=1749813714" title="Old Money" />
+            <StyleCard to="/style/streetwear" image="https://thevou.com/wp-content/uploads/2024/07/Streetwear-style-men-02-1.jpg" title="Streetwear" />
+            <StyleCard to="/style/ethnic" image="https://safaaworld.com/cdn/shop/articles/safaa_blog_indian_wear.jpg?v=1714716489" title="Ethnic" />
+            <StyleCard to="/style/formals" image="https://cdn.shopify.com/s/files/1/0423/3576/4634/files/Grey_Formal_Shirt_With_Navy_Blue_Trousers.webp" title="Formals" />
         </div>
       </section>
 
