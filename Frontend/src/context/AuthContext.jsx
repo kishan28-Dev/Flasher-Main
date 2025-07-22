@@ -1,5 +1,7 @@
 import { createContext, useState, useContext, useEffect } from "react";
 import api from "../api";
+import { useCart } from "./CartContext";
+import { useWishlist } from "./WishlistContext";
 
 const AuthContext = createContext();
 
@@ -12,34 +14,53 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true); // To check initial auth status
 
+  // Get the fetch/clear functions from the other contexts
+  const { fetchCart, clearCart } = useCart();
+  const { fetchWishlist, clearWishlist } = useWishlist();
+
+  // This effect runs on initial app load to check for an existing session
   useEffect(() => {
-    // This function runs on initial app load to check if a valid
-    // cookie session exists.
     const checkUserStatus = async () => {
       try {
         const response = await api.get("/users/current-user");
         if (response.data.success) {
           setUser(response.data.data);
           setIsAuthenticated(true);
+          // User is logged in, fetch their data in parallel
+          await Promise.all([fetchCart(), fetchWishlist()]);
         }
       } catch (error) {
         // User is not logged in or token is invalid
         setUser(null);
         setIsAuthenticated(false);
+        // Ensure any stale data is cleared
+        clearCart();
+        clearWishlist();
       } finally {
         setLoading(false);
       }
     };
     checkUserStatus();
-  }, []);
+  }, []); // Note: Empty dependency array means this runs only once on mount
 
   const login = async (credentials) => {
     const response = await api.post("/users/login", credentials);
     if (response.data.success) {
       setUser(response.data.data.user);
       setIsAuthenticated(true);
+      // After successful login, fetch all user-specific data
+      await Promise.all([fetchCart(), fetchWishlist()]);
     }
     return response.data;
+  };
+
+  const logout = async () => {
+    await api.post("/users/logout");
+    setUser(null);
+    setIsAuthenticated(false);
+    // After logout, clear all user-specific data
+    clearCart();
+    clearWishlist();
   };
   
   const register = async (formData) => {
@@ -52,12 +73,6 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   }
 
-  const logout = async () => {
-    await api.post("/users/logout");
-    setUser(null);
-    setIsAuthenticated(false);
-  };
-
   const value = {
     user,
     isAuthenticated,
@@ -67,7 +82,6 @@ export const AuthProvider = ({ children }) => {
     logout,
   };
 
-  // Render children only after the initial loading check is complete
   return (
     <AuthContext.Provider value={value}>
       {!loading && children}

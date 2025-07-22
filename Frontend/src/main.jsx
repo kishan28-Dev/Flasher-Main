@@ -10,23 +10,26 @@ import { OrderProvider } from './context/OrderContext';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider>
+    {/* Cart and Wishlist providers MUST wrap AuthProvider */}
+    <CartProvider>
       <WishlistProvider>
-        <CartProvider>
+        <AuthProvider>
           <OrderProvider>
             <App />
-            <Toaster position="bottom-right"
-            toastOptions={{
-              className: 'bg-gray-800 text-white border border-gray-700',
-              style: {
-                background: '#1F2937',
-                color: '#F9FAFB',
-                border: '1px solid #374151',
-              }
-            }} />
+            <Toaster 
+              position="bottom-right"
+              toastOptions={{
+                className: 'bg-gray-800 text-white border border-gray-700',
+                style: {
+                  background: '#1F2937',
+                  color: '#F9FAFB',
+                  border: '1px solid #374151',
+                }
+              }} 
+            />
           </OrderProvider>
-        </CartProvider>
+        </AuthProvider>
       </WishlistProvider>
-    </AuthProvider>
+    </CartProvider>
   </StrictMode>,
 )

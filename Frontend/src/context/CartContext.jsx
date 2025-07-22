@@ -1,6 +1,5 @@
-import { createContext, useState, useContext, useEffect } from "react";
+import { createContext, useState, useContext } from "react";
 import api from "../api";
-import { useAuth } from "./AuthContext";
 
 const CartContext = createContext();
 
@@ -9,37 +8,30 @@ export const useCart = () => {
 };
 
 export const CartProvider = ({ children }) => {
-  const [cart, setCart] = useState(null); // Will hold { cart: { items: [] }, cartTotalPrice: 0 }
-  const [loading, setLoading] = useState(true);
-  const { isAuthenticated } = useAuth();
+  const [cart, setCart] = useState(null);
+  const [loading, setLoading] = useState(false); // Used for specific cart actions
 
   const fetchCart = async () => {
-    if (isAuthenticated) {
-      setLoading(true);
-      try {
-        const response = await api.get("/cart/");
-        setCart(response.data.data);
-      } catch (error) {
-        console.error("Failed to fetch cart", error);
-        setCart(null);
-      } finally {
-        setLoading(false);
-      }
-    } else {
-      setCart(null);
+    setLoading(true);
+    try {
+      const response = await api.get("/cart/");
+      setCart(response.data.data);
+    } catch (error) {
+      console.error("Failed to fetch cart", error);
+      setCart(null); // Ensure cart is null on error
+    } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchCart();
-  }, [isAuthenticated]);
+  const clearCart = () => {
+    setCart(null);
+  };
 
   const addToCart = async (productId, quantity = 1) => {
-    if (!isAuthenticated) return { success: false, message: "Please log in." };
     try {
       await api.post("/cart/", { productId, quantity });
-      // Refetch the cart to get the most up-to-date state including total price
+      // Refetch the cart to get the most up-to-date state
       await fetchCart();
       return { success: true, message: "Item added to cart!" };
     } catch (error) {
@@ -52,7 +44,6 @@ export const CartProvider = ({ children }) => {
   };
 
   const removeFromCart = async (productId) => {
-    if (!isAuthenticated) return { success: false, message: "Please log in." };
     try {
       await api.delete(`/cart/item/${productId}`);
       await fetchCart();
@@ -69,7 +60,8 @@ export const CartProvider = ({ children }) => {
     loading,
     addToCart,
     removeFromCart,
-    fetchCart, // Expose fetchCart for manual refetching
+    fetchCart, // Expose for AuthContext
+    clearCart, // Expose for AuthContext
   };
 
   return (
