@@ -11,14 +11,12 @@ export const WishlistProvider = ({ children }) => {
   const [wishlist, setWishlist] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // This will now work because useCallback is imported
   const fetchWishlist = useCallback(async () => {
     setLoading(true);
     try {
       const response = await api.get("/wishlist/");
       setWishlist(response.data.data.items || []);
-    } catch (error)
-     {
+    } catch (error) {
       console.error("Failed to fetch wishlist", error);
       setWishlist([]);
     } finally {
@@ -26,11 +24,11 @@ export const WishlistProvider = ({ children }) => {
     }
   }, []);
 
-  const clearWishlist = () => {
+  const clearWishlist = useCallback(() => {
     setWishlist([]);
-  };
+  }, []);
 
-  const toggleWishlist = async (productId) => {
+  const toggleWishlist = useCallback(async (productId) => {
     try {
       const response = await api.post("/wishlist/toggle", { productId });
       setWishlist(response.data.data.items);
@@ -39,17 +37,13 @@ export const WishlistProvider = ({ children }) => {
       );
       return { success: true, added: isProductInWishlist };
     } catch (error) {
-      console.error("Failed to toggle wishlist item", error);
-      return {
-        success: false,
-        message: error.response?.data?.message || "An error occurred",
-      };
+      return { success: false, message: error.response?.data?.message || "An error occurred" };
     }
-  };
+  }, []);
 
-  const isItemInWishlist = (productId) => {
+  const isItemInWishlist = useCallback((productId) => {
     return wishlist.some((item) => item.product?._id === productId);
-  };
+  }, [wishlist]); // This one depends on the wishlist state
 
   const value = {
     wishlist,
@@ -57,8 +51,8 @@ export const WishlistProvider = ({ children }) => {
     loading,
     toggleWishlist,
     isItemInWishlist,
-    fetchWishlist, // Expose for AuthContext
-    clearWishlist, // Expose for AuthContext
+    fetchWishlist,
+    clearWishlist,
   };
 
   return (

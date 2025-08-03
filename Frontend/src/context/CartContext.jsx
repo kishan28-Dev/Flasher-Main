@@ -11,7 +11,7 @@ export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // This will now work because useCallback is imported
+  // This ensures fetchCart is a stable function
   const fetchCart = useCallback(async () => {
     setLoading(true);
     try {
@@ -23,49 +23,43 @@ export const CartProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
+  }, []); // Empty array means it's created only once.
+
+  // This is also a stable function because it has no dependencies
+  const clearCart = useCallback(() => {
+    setCart(null);
   }, []);
 
-  const clearCart = () => {
-    setCart(null);
-  };
-
-  const addToCart = async (productId, quantity = 1) => {
+  // For these, we depend on fetchCart, which is now stable.
+  const addToCart = useCallback(async (productId, quantity = 1) => {
     try {
       await api.post("/cart/", { productId, quantity });
-      // Refetch the cart to get the most up-to-date state
       await fetchCart();
       return { success: true, message: "Item added to cart!" };
     } catch (error) {
-      console.error("Failed to add item to cart", error);
-      return {
-        success: false,
-        message: error.response?.data?.message || "An error occurred",
-      };
+      return { success: false, message: error.response?.data?.message || "An error occurred" };
     }
-  };
+  }, [fetchCart]);
 
-  const removeFromCart = async (productId) => {
+  const removeFromCart = useCallback(async (productId) => {
     try {
       await api.delete(`/cart/item/${productId}`);
       await fetchCart();
       return { success: true, message: "Item removed from cart." };
     } catch (error) {
-      console.error("Failed to remove item from cart", error);
       return { success: false, message: error.response?.data?.message || "An error occurred" };
     }
-  };
+  }, [fetchCart]);
 
-  // +++ NEW FUNCTION +++
-  const updateCartItemQuantity = async (productId, quantity) => {
+  const updateCartItemQuantity = useCallback(async (productId, quantity) => {
     try {
         await api.patch('/cart/item', { productId, quantity });
         await fetchCart();
         return { success: true, message: "Cart updated." };
     } catch (error) {
-        console.error("Failed to update cart item quantity", error);
         return { success: false, message: error.response?.data?.message || "An error occurred" };
     }
-  };
+  }, [fetchCart]);
 
   const value = {
     cart,
@@ -73,9 +67,9 @@ export const CartProvider = ({ children }) => {
     loading,
     addToCart,
     removeFromCart,
-    updateCartItemQuantity, // +++ EXPORT NEW FUNCTION +++
-    fetchCart, 
-    clearCart, 
+    updateCartItemQuantity,
+    fetchCart,
+    clearCart,
   };
 
   return (
