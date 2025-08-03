@@ -11,8 +11,7 @@ export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Wrap this in useCallback with an empty dependency array
-  // because it doesn't depend on any props or state.
+  // This will now work because useCallback is imported
   const fetchCart = useCallback(async () => {
     setLoading(true);
     try {
@@ -24,7 +23,7 @@ export const CartProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, []); // <-- Empty dependency array
+  }, []);
 
   const clearCart = () => {
     setCart(null);
