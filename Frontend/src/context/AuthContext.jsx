@@ -90,6 +90,29 @@ export const AuthProvider = ({ children }) => {
     return await api.get("/users/all-users");
   }
 
+  const getAllProductsAdmin = async (page = 1) => {
+    return await api.get(`/products?page=${page}&limit=50`); // Fetch more for admin view
+  };
+
+  const createProduct = async (formData) => {
+    return await api.post("/products/create", formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  };
+
+  const updateProduct = async (productId, data) => {
+    return await api.patch(`/products/${productId}`, data);
+  };
+  
+  const deleteProduct = async (productId) => {
+    return await api.delete(`/products/${productId}`);
+  };
+
+  const getAllCategories = async () => {
+    return await api.get("/categories/");
+  };
+
+
   const value = {
     user,
     isAuthenticated,
@@ -97,11 +120,16 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
-    // +++ EXPORT NEW FUNCTIONS +++
     updateAccountDetails,
     changeCurrentPassword,
     updateUserAvatar,
-    getAllUsers
+    getAllUsers,
+    // +++ EXPORT NEW ADMIN FUNCTIONS +++
+    getAllProductsAdmin,
+    createProduct,
+    updateProduct,
+    deleteProduct,
+    getAllCategories,
   };
 
   return (
