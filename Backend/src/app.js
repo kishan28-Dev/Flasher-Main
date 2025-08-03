@@ -9,7 +9,15 @@ const app = express();
 
 app.set('trust proxy', 1); 
 
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN,
+    credentials: true,
+  })
+);
+
 app.use(helmet());
+
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // Limit each IP to 100 requests per windowMs
@@ -20,12 +28,6 @@ const limiter = rateLimit({
 app.use(limiter);
 
 // Configure CORS
-app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN,
-    credentials: true,
-  })
-);
 
 // Middleware for parsing JSON bodies
 app.use(express.json({ limit: "16kb" }));

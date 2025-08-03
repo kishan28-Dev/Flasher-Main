@@ -9,9 +9,10 @@ export const useWishlist = () => {
 
 export const WishlistProvider = ({ children }) => {
   const [wishlist, setWishlist] = useState([]);
-  const [loading, setLoading] = useState(false); // Used for specific wishlist actions
+  const [loading, setLoading] = useState(false);
 
-  const fetchWishlist = async () => {
+  // Wrap this in useCallback as well.
+  const fetchWishlist = useCallback(async () => {
     setLoading(true);
     try {
       const response = await api.get("/wishlist/");
@@ -22,11 +23,11 @@ export const WishlistProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []); // <-- Empty dependency array
 
   const clearWishlist = () => {
     setWishlist([]);
-  }
+  };
 
   const toggleWishlist = async (productId) => {
     try {

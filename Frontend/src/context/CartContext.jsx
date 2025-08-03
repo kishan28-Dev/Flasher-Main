@@ -9,8 +9,10 @@ export const useCart = () => {
 
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(null);
-  const [loading, setLoading] = useState(false); // Used for specific cart actions
+  const [loading, setLoading] = useState(false);
 
+  // Wrap this in useCallback with an empty dependency array
+  // because it doesn't depend on any props or state.
   const fetchCart = useCallback(async () => {
     setLoading(true);
     try {
@@ -18,11 +20,11 @@ export const CartProvider = ({ children }) => {
       setCart(response.data.data);
     } catch (error) {
       console.error("Failed to fetch cart", error);
-      setCart(null); // Ensure cart is null on error
+      setCart(null);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, []); // <-- Empty dependency array
 
   const clearCart = () => {
     setCart(null);
