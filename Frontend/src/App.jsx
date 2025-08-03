@@ -5,7 +5,7 @@ import Footer from './components/Footer';
 import SocialIcons from './components/SocialIcons';
 import ProtectedRoute from './components/ProtectedRoute';
 import GlobalLoader from './components/GlobalLoader';
-import { Link } from 'react-router-dom'; // Import Link for the 404 page
+import { Link } from 'react-router-dom';
 
 // Page Imports
 import Home from './pages/Home';
@@ -20,7 +20,16 @@ import WishlistPage from './pages/WishlistPage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderHistoryPage from './pages/OrderHistoryPage';
 
-// We define the animation logic directly in the main App component
+// +++ NEW PAGE & COMPONENT IMPORTS +++
+import SearchPage from './pages/SearchPage';
+import ProfilePage from './pages/ProfilePage';
+import AdminRoute from './components/AdminRoute';
+import AdminLayout from './components/admin/AdminLayout';
+import DashboardPage from './pages/admin/DashboardPage';
+import ManageOrdersPage from './pages/admin/ManageOrdersPage';
+import ManageProductsPage from './pages/admin/ManageProductsPage';
+import ManageUsersPage from './pages/admin/ManageUsersPage';
+
 const pageVariants = {
   initial: { opacity: 0, y: 20 },
   in: { opacity: 1, y: 0 },
@@ -28,10 +37,24 @@ const pageVariants = {
 };
 const pageTransition = { type: 'tween', ease: 'anticipate', duration: 0.5 };
 
-// This is the main component that renders the page content
-// We need to wrap it in a component that has access to Router context (like useLocation)
 const AppContent = () => {
   const location = useLocation();
+  
+  // Admin routes have their own layout, so we don't render the default header/footer
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
+  if (isAdminRoute) {
+    return (
+       <Routes>
+          <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+              <Route index element={<DashboardPage />} />
+              <Route path="orders" element={<ManageOrdersPage />} />
+              <Route path="products" element={<ManageProductsPage />} />
+              <Route path="users" element={<ManageUsersPage />} />
+          </Route>
+       </Routes>
+    );
+  }
 
   return (
     <div className="relative bg-black">
@@ -40,7 +63,6 @@ const AppContent = () => {
       <SocialIcons />
       <main>
         <AnimatePresence mode="wait">
-          {/* We wrap the Routes component directly, and provide a key that changes with the URL */}
           <motion.div
             key={location.pathname}
             initial="initial"
@@ -50,23 +72,22 @@ const AppContent = () => {
             transition={pageTransition}
           >
             <Routes location={location}>
-                {/* --- Core Public Routes --- */}
                 <Route path="/" element={<Home />} />
                 <Route path="/jarvis" element={<Jarvis />} />
                 <Route path="/style/:styleName" element={<Style />} />
                 <Route path="/product/:productId" element={<Product />} />
+                <Route path="/search" element={<SearchPage />} />
 
-                {/* --- Auth Routes --- */}
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 
-                {/* --- Protected Routes --- */}
                 <Route path="/cart" element={<ProtectedRoute><CartPage /></ProtectedRoute>} />
                 <Route path="/wishlist" element={<ProtectedRoute><WishlistPage /></ProtectedRoute>} />
                 <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
                 <Route path="/orders" element={<ProtectedRoute><OrderHistoryPage /></ProtectedRoute>} />
+                <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 
-                {/* --- Generic & Policy Routes --- */}
+                {/* --- Generic Routes, etc. --- */}
                 <Route path="/about" element={
                   <GenericPage title="About Us">
                     <p>FLASHER was born from a rebellion against the mundane. We believe in clothing that screams, not whispers. Our aesthetic is a paradox: minimalist in its focus, yet "crazy as fuck" in its execution. We are the uniform for the iconoclasts, the dreamers, and the defiant.</p>

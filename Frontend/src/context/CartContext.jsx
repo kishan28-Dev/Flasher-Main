@@ -1,4 +1,4 @@
-import { createContext, useState, useContext } from "react";
+import { createContext, useState, useContext, useCallback } from "react";
 import api from "../api";
 
 const CartContext = createContext();
@@ -11,7 +11,7 @@ export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(false); // Used for specific cart actions
 
-  const fetchCart = async () => {
+  const fetchCart = useCallback(async () => {
     setLoading(true);
     try {
       const response = await api.get("/cart/");
@@ -22,7 +22,7 @@ export const CartProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const clearCart = () => {
     setCart(null);
@@ -54,14 +54,27 @@ export const CartProvider = ({ children }) => {
     }
   };
 
+  // +++ NEW FUNCTION +++
+  const updateCartItemQuantity = async (productId, quantity) => {
+    try {
+        await api.patch('/cart/item', { productId, quantity });
+        await fetchCart();
+        return { success: true, message: "Cart updated." };
+    } catch (error) {
+        console.error("Failed to update cart item quantity", error);
+        return { success: false, message: error.response?.data?.message || "An error occurred" };
+    }
+  };
+
   const value = {
     cart,
     cartItemCount: cart?.cart?.items?.length || 0,
     loading,
     addToCart,
     removeFromCart,
-    fetchCart, // Expose for AuthContext
-    clearCart, // Expose for AuthContext
+    updateCartItemQuantity, // +++ EXPORT NEW FUNCTION +++
+    fetchCart, 
+    clearCart, 
   };
 
   return (

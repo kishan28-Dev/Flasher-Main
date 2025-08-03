@@ -71,14 +71,28 @@ const getProductsByCategory = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Category not found");
   }
 
-  const products = await Product.find({ category: category._id });
+  // --- START OF UPDATED LOGIC ---
+  const resultPerPage = 12; // Match the main products page or set as desired
+  const productCount = await Product.countDocuments({ category: category._id });
+
+  // Use ApiFeatures to add pagination
+  const apiFeatures = new ApiFeatures(
+    Product.find({ category: category._id }),
+    req.query
+  ).pagination(resultPerPage);
+
+  const products = await apiFeatures.query;
+  
+  const totalPages = Math.ceil(productCount / resultPerPage);
+  // --- END OF UPDATED LOGIC ---
 
   return res
     .status(200)
     .json(
       new ApiResponse(
         200,
-        { category, products },
+        // Send back pagination data so the frontend knows when to stop "Load More"
+        { category, products, totalPages },
         "Products for category fetched successfully"
       )
     );

@@ -35,9 +35,35 @@ export const OrderProvider = ({ children }) => {
     }
   };
 
+  // +++ NEW FUNCTIONS FOR ADMIN +++
+  const getAllOrders = async () => {
+    if (!isAuthenticated) return { success: false, message: "Please log in." };
+    try {
+        const response = await api.get("/orders/admin/all");
+        return { success: true, orders: response.data.data };
+    } catch (error) {
+        console.error("Failed to fetch all orders", error);
+        return { success: false, message: error.response?.data?.message || "An error occurred" };
+    }
+  };
+
+  const updateOrderStatus = async (orderId, status) => {
+    if (!isAuthenticated) return { success: false, message: "Please log in." };
+    try {
+        const response = await api.patch(`/orders/admin/status/${orderId}`, { status });
+        return { success: true, order: response.data.data, message: "Order status updated" };
+    } catch (error) {
+        console.error("Failed to update order status", error);
+        return { success: false, message: error.response?.data?.message || "An error occurred" };
+    }
+  };
+
   const value = {
     createOrder,
     getMyOrders,
+    // +++ EXPORT NEW FUNCTIONS +++
+    getAllOrders,
+    updateOrderStatus
   };
 
   return (

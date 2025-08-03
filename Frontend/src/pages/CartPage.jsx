@@ -1,9 +1,10 @@
 import { useCart } from "../context/CartContext";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import { Plus, Minus } from "lucide-react"; // +++ NEW IMPORTS
 
 const CartPage = () => {
-  const { cart, loading, removeFromCart } = useCart();
+  const { cart, loading, removeFromCart, updateCartItemQuantity } = useCart(); // +++ GET NEW FUNCTION
   const navigate = useNavigate();
 
   const handleRemove = async (productId) => {
@@ -14,6 +15,13 @@ const CartPage = () => {
     } else {
       toast.error(result.message, { id: toastId });
     }
+  };
+
+  // +++ NEW HANDLER +++
+  const handleQuantityChange = async (productId, newQuantity) => {
+    if (newQuantity < 1) return;
+    // Don't show toast for quantity changes to avoid being annoying
+    await updateCartItemQuantity(productId, newQuantity);
   };
 
   if (loading) {
@@ -47,7 +55,12 @@ const CartPage = () => {
                   <Link to={`/product/${item.product._id}`}>
                     <h2 className="font-bold text-lg hover:text-brand-accent transition-colors">{item.product.name}</h2>
                   </Link>
-                  <p className="text-gray-400">Qty: {item.quantity}</p>
+                  {/* +++ QUANTITY CONTROLS +++ */}
+                  <div className="flex items-center space-x-3 mt-2">
+                      <button onClick={() => handleQuantityChange(item.product._id, item.quantity - 1)} className="p-1 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors"><Minus size={16}/></button>
+                      <span className="font-semibold">{item.quantity}</span>
+                      <button onClick={() => handleQuantityChange(item.product._id, item.quantity + 1)} className="p-1 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors"><Plus size={16}/></button>
+                  </div>
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-lg">${(item.product.price * item.quantity).toFixed(2)}</p>

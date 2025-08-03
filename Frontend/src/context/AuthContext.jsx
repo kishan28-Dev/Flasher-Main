@@ -1,4 +1,4 @@
-import { createContext, useState, useContext, useEffect } from "react";
+import { createContext, useState, useContext, useEffect, useCallback } from "react";
 import api from "../api";
 import { useCart } from "./CartContext";
 import { useWishlist } from "./WishlistContext";
@@ -12,43 +12,38 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(true); // To check initial auth status
+  const [loading, setLoading] = useState(true);
 
-  // Get the fetch/clear functions from the other contexts
   const { fetchCart, clearCart } = useCart();
   const { fetchWishlist, clearWishlist } = useWishlist();
 
-  // This effect runs on initial app load to check for an existing session
-  useEffect(() => {
-    const checkUserStatus = async () => {
+  const checkUserStatus = useCallback(async () => {
       try {
         const response = await api.get("/users/current-user");
         if (response.data.success) {
           setUser(response.data.data);
           setIsAuthenticated(true);
-          // User is logged in, fetch their data in parallel
           await Promise.all([fetchCart(), fetchWishlist()]);
         }
       } catch (error) {
-        // User is not logged in or token is invalid
         setUser(null);
         setIsAuthenticated(false);
-        // Ensure any stale data is cleared
         clearCart();
         clearWishlist();
       } finally {
         setLoading(false);
       }
-    };
+  }, [fetchCart, fetchWishlist, clearCart, clearWishlist]);
+
+  useEffect(() => {
     checkUserStatus();
-  }, []); // Note: Empty dependency array means this runs only once on mount
+  }, [checkUserStatus]);
 
   const login = async (credentials) => {
     const response = await api.post("/users/login", credentials);
     if (response.data.success) {
       setUser(response.data.data.user);
       setIsAuthenticated(true);
-      // After successful login, fetch all user-specific data
       await Promise.all([fetchCart(), fetchWishlist()]);
     }
     return response.data;
@@ -58,19 +53,41 @@ export const AuthProvider = ({ children }) => {
     await api.post("/users/logout");
     setUser(null);
     setIsAuthenticated(false);
-    // After logout, clear all user-specific data
     clearCart();
     clearWishlist();
   };
   
   const register = async (formData) => {
-    // FormData is used for multipart requests (i.e., with file uploads)
     const response = await api.post("/users/register", formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
     return response.data;
+  }
+
+  // +++ NEW FUNCTIONS FOR PROFILE PAGE +++
+  const updateAccountDetails = async (data) => {
+      const response = await api.patch("/users/update-account", data);
+      if (response.data.success) {
+          setUser(response.data.data); // Update user state
+      }
+      return response.data;
+  };
+  const changeCurrentPassword = async (data) => {
+      return await api.post("/users/change-password", data);
+  };
+  const updateUserAvatar = async (formData) => {
+      const response = await api.patch("/users/avatar", formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (response.data.success) {
+          setUser(response.data.data);
+      }
+      return response.data;
+  };
+  
+  // +++ NEW FUNCTION FOR ADMIN DASHBOARD +++
+  const getAllUsers = async () => {
+    return await api.get("/users/all-users");
   }
 
   const value = {
@@ -80,6 +97,11 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    // +++ EXPORT NEW FUNCTIONS +++
+    updateAccountDetails,
+    changeCurrentPassword,
+    updateUserAvatar,
+    getAllUsers
   };
 
   return (
