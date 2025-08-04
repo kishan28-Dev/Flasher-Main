@@ -44,7 +44,8 @@ export const AuthProvider = ({ children }) => {
     if (response.data.success) {
       setUser(response.data.data.user);
       setIsAuthenticated(true);
-      await Promise.all([fetchCart(), fetchWishlist()]);
+      clearCart();
+      clearWishlist();
     }
     return response.data;
   };
