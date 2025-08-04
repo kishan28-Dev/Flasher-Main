@@ -134,7 +134,7 @@ const ManageProductsPage = () => {
                                     <span className="font-medium">{product.name}</span>
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-2 text-gray-400">{product.category.name}</td>
-                                <td className="whitespace-nowrap px-4 py-2">${product.price}</td>
+                                <td className="whitespace-nowrap px-4 py-2">₹{product.price}</td>
                                 <td className="whitespace-nowrap px-4 py-2">{product.stock}</td>
                                 <td className="whitespace-nowrap px-4 py-2">
                                     <div className="flex gap-2">

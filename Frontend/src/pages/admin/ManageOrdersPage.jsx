@@ -55,7 +55,7 @@ const ManageOrdersPage = () => {
                                 <td className="whitespace-nowrap px-4 py-2 font-mono text-gray-400">{order._id}</td>
                                 <td className="whitespace-nowrap px-4 py-2">{order.owner.fullName}</td>
                                 <td className="whitespace-nowrap px-4 py-2 text-gray-400">{new Date(order.createdAt).toLocaleDateString()}</td>
-                                <td className="whitespace-nowrap px-4 py-2">${order.totalPrice.toFixed(2)}</td>
+                                <td className="whitespace-nowrap px-4 py-2">₹{order.totalPrice.toFixed(2)}</td>
                                 <td className="whitespace-nowrap px-4 py-2">
                                     <select 
                                         value={order.orderStatus}

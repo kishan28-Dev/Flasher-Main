@@ -63,7 +63,7 @@ const OrderHistoryPage = () => {
                                 ))}
                             </div>
                              <div className="text-right font-bold text-xl border-t border-gray-700 pt-4">
-                                Total: ${order.totalPrice.toFixed(2)}
+                                Total: ₹{order.totalPrice.toFixed(2)}
                             </div>
                         </div>
                     ))}

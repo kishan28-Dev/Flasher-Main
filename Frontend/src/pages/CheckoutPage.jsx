@@ -91,14 +91,14 @@ const CheckoutPage = () => {
                 {cart?.cart?.items.map(item => (
                   <div key={item.product._id} className="flex justify-between items-center text-sm">
                     <span className="text-gray-300 truncate">{item.product.name} <span className="text-gray-500">x{item.quantity}</span></span>
-                    <span className="font-semibold">${(item.product.price * item.quantity).toFixed(2)}</span>
+                    <span className="font-semibold">₹{(item.product.price * item.quantity).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
               <div className="border-t border-gray-700 my-4"></div>
               <div className="flex justify-between font-bold text-white text-xl">
                 <span>Total</span>
-                <span>${cart?.cartTotalPrice?.toFixed(2)}</span>
+                <span>₹{cart?.cartTotalPrice?.toFixed(2)}</span>
               </div>
             </div>
              <button onClick={handlePlaceOrder} disabled={loading} className="w-full mt-6 bg-brand-accent text-white font-bold py-4 rounded-md hover:bg-opacity-80 transition-all disabled:opacity-50 disabled:cursor-not-allowed">

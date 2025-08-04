@@ -12,7 +12,7 @@ const ProductCard = ({ product }) => (
       <div className="absolute bottom-0 left-0 p-4 w-full">
          <div className="bg-black/40 backdrop-blur-sm p-3 rounded-md">
             <h3 className="text-lg font-bold text-white group-hover:text-brand-accent transition-colors duration-300 truncate">{product.name}</h3>
-            <p className="text-md text-white font-semibold">${product.price}</p>
+            <p className="text-md text-white font-semibold">₹{product.price}</p>
          </div>
       </div>
     </div>

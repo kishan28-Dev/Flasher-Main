@@ -133,7 +133,7 @@ const Product = () => {
 
           <div className="flex flex-col">
             <h1 className="text-4xl lg:text-5xl font-bold text-white">{product.name}</h1>
-            <p className="text-3xl text-brand-accent font-semibold my-4">${product.price}</p>
+            <p className="text-3xl text-brand-accent font-semibold my-4">₹{product.price}</p>
             <p className="text-gray-300 leading-relaxed mb-8">{product.description}</p>
 
             <div className="mb-6">
