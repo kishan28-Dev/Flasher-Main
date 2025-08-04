@@ -1,22 +1,25 @@
+// In backend/src/app.js
+
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { errorHandler } from "./middlewares/error.middleware.js";
 import helmet from "helmet"; 
 import rateLimit from "express-rate-limit"; 
+import path from "path"; // +++ NEW IMPORT
+import { fileURLToPath } from 'url'; // +++ NEW IMPORT
 
 const app = express();
 
+// --- Middleware Setup ---
+// No need for complex CORS setup anymore since it's the same origin
+// A simple cors() call is fine, or you can even remove it if you want.
+app.use(cors());
+
 app.set('trust proxy', 1); 
-
-app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN,
-    credentials: true,
-  })
-);
-
-app.use(helmet());
+app.use(helmet({
+    contentSecurityPolicy: false, // In a production app, configure this properly
+}));
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -27,24 +30,14 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// Configure CORS
-
-// Middleware for parsing JSON bodies
 app.use(express.json({ limit: "16kb" }));
-
-// Middleware for parsing URL-encoded bodies
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
-
-// Middleware for serving static files (e.g., from a 'public' folder)
-app.use(express.static("public"));
-
-// Middleware for parsing cookies
+// We will serve static files from the build folder later
+// app.use(express.static("public")); // You can keep this for your /public/temp folder
 app.use(cookieParser());
 
-app.get("/", (req, res) => {
-    res.send(`<h1>Flasher API is Working!!!</h1>`);
-});
-// --- ROUTES IMPORT ---
+// --- API ROUTES ---
+// All your API routes will now be prefixed here
 import userRouter from "./routes/user.routes.js";
 import productRouter from "./routes/product.routes.js";
 import categoryRouter from "./routes/category.routes.js";
@@ -53,7 +46,6 @@ import cartRouter from "./routes/cart.routes.js";
 import orderRouter from "./routes/order.routes.js";
 import reviewRouter from "./routes/review.routes.js";
 
-// --- ROUTES DECLARATION ---
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/products", productRouter);
 app.use("/api/v1/categories", categoryRouter);
@@ -62,6 +54,22 @@ app.use("/api/v1/cart", cartRouter);
 app.use("/api/v1/orders", orderRouter);
 app.use("/api/v1/reviews", reviewRouter); 
 
+// --- STATIC FILE SERVING FOR REACT FRONTEND ---
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// This line assumes your backend's package.json is in the root 'Backend' folder
+// It navigates up one level, then into 'Frontend/dist'
+app.use(express.static(path.join(__dirname, '../../Frontend/dist')));
+
+// This is the catch-all that sends the React app's index.html
+// for any request that doesn't match an API route.
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../../Frontend/dist/index.html'));
+});
+
+
+// --- ERROR HANDLER (must be last) ---
 app.use(errorHandler);
 
 export { app };
