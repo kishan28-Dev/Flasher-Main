@@ -1,9 +1,9 @@
 import { ApiError } from "../utils/ApiError.js";
-import { asyncHandler } from "../utils/asyncHandler.js";
 
-export const verifyAdmin = asyncHandler(async (req, _, next) => {
+// Must run AFTER verifyJWT, which puts the logged-in user on req.user.
+export const verifyAdmin = (req, _res, next) => {
   if (req.user?.role !== "ADMIN") {
-    throw new ApiError(403, "Forbidden: You are not authorized to perform this action.");
+    return next(new ApiError(403, "Forbidden: You are not authorized to perform this action."));
   }
   next();
-});
+};

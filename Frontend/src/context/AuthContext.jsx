@@ -55,7 +55,11 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = async () => {
-    await api.post("/users/logout");
+    try {
+      await api.post("/users/logout");
+    } catch {
+      // Even if the server call fails, log out on this device.
+    }
     setUser(null);
     setIsAuthenticated(false);
     // After logout, clear all user-specific data
@@ -70,6 +74,12 @@ export const AuthProvider = ({ children }) => {
         'Content-Type': 'multipart/form-data',
       },
     });
+    // The server now logs the new user in straight away.
+    if (response.data.success && response.data.data?.user) {
+      setUser(response.data.data.user);
+      setIsAuthenticated(true);
+      await Promise.all([fetchCart(), fetchWishlist()]);
+    }
     return response.data;
   }
 
@@ -99,6 +109,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     isAuthenticated,
+    isAdmin: user?.role === "ADMIN",
     loading,
     login,
     register,

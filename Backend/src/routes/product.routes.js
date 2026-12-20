@@ -4,29 +4,38 @@ import {
   getProductById,
   getProductsByCategory,
   getAllProducts,
-  updateProduct, // +++ IMPORT +++
-  deleteProduct, // +++ IMPORT +++
+  updateProduct,
+  deleteProduct,
 } from "../controllers/product.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import { verifyAdmin } from "../middlewares/admin.middleware.js";
+import { validateBody, validateObjectId } from "../middlewares/validate.middleware.js";
+import { createProductSchema, updateProductSchema } from "../validators/schemas.js";
 
 const router = Router();
 
-// --- Public Routes ---
+// --- Public routes ---
 router.route("/").get(getAllProducts);
-router.route("/id/:productId").get(getProductById);
+router.route("/id/:productId").get(validateObjectId("productId"), getProductById);
 router.route("/style/:styleSlug").get(getProductsByCategory);
 
-// --- Admin Only Routes ---
+// --- Admin only ---
+// The image can be a file upload ("productImage") or a pasted link ("imageUrl").
 router
   .route("/create")
-  .post(verifyJWT, verifyAdmin, upload.single("productImage"), createProduct);
+  .post(verifyJWT, verifyAdmin, upload.single("productImage"), validateBody(createProductSchema), createProduct);
 
-// +++ NEW: Update and Delete routes +++
 router
   .route("/:productId")
-  .patch(verifyJWT, verifyAdmin, updateProduct) // PATCH is for partial updates
-  .delete(verifyJWT, verifyAdmin, deleteProduct);
+  .patch(
+    verifyJWT,
+    verifyAdmin,
+    validateObjectId("productId"),
+    upload.single("productImage"),
+    validateBody(updateProductSchema),
+    updateProduct
+  )
+  .delete(verifyJWT, verifyAdmin, validateObjectId("productId"), deleteProduct);
 
 export default router;

@@ -7,12 +7,34 @@ import api from '../api';
 import ProductCard from '../components/ProductCard';
 import ProductCardSkeleton from '../components/ProductCardSkeleton';
 import SpotlightCard from '../components/SpotlightCard';
+import { formatCurrency } from '../utils/currencyFormatter';
+
+// Shows the filters the AI understood from the sentence, as small chips.
+const FilterChips = ({ filters }) => {
+  if (!filters) return null;
+  const chips = [];
+  if (filters.category) chips.push(filters.category.name);
+  if (filters.gender) chips.push(filters.gender);
+  filters.colors?.forEach((c) => chips.push(c));
+  if (filters.minPrice != null) chips.push(`from ${formatCurrency(filters.minPrice)}`);
+  if (filters.maxPrice != null) chips.push(`under ${formatCurrency(filters.maxPrice)}`);
+  filters.keywords?.forEach((k) => chips.push(`"${k}"`));
+  if (!chips.length) return null;
+  return (
+    <div className="flex flex-wrap justify-center gap-2 mt-4">
+      {chips.map((chip) => (
+        <span key={chip} className="bg-gray-800 text-gray-200 text-sm px-3 py-1 rounded-full capitalize">{chip}</span>
+      ))}
+    </div>
+  );
+};
 
 const SearchPage = () => {
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('query');
 
   const [products, setProducts] = useState([]);
+  const [meta, setMeta] = useState(null); // what the AI understood
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -27,10 +49,12 @@ const SearchPage = () => {
       try {
         setLoading(true);
         setError('');
-        // Your backend is already set up to use the 'keyword' query param!
-        const response = await api.get(`/products?keyword=${searchQuery}`);
+        // Smart search: the AI turns a sentence like "black party wear under 3000"
+        // into filters. If the AI is off, the server falls back to simple keyword rules.
+        const response = await api.post('/ai/search', { query: searchQuery });
         if (response.data.success) {
           setProducts(response.data.data.products);
+          setMeta(response.data.data);
         } else {
           setError('Could not find products matching your search.');
         }
@@ -55,6 +79,16 @@ const SearchPage = () => {
             <p className="text-gray-400 mt-2">
               Showing results for: <span className="text-white font-bold">"{searchQuery}"</span>
             </p>
+          )}
+          {!loading && meta && (
+            <>
+              {meta.summary && <p className="text-gray-300 mt-3">{meta.summary}</p>}
+              <FilterChips filters={meta.filters} />
+              {meta.relaxed && products.length > 0 && (
+                <p className="text-yellow-400 text-sm mt-3">No exact match, so we loosened some filters. Here are the closest items.</p>
+              )}
+              <p className="text-gray-500 text-xs mt-2">{meta.usedAi ? 'AI search' : 'Keyword search'}</p>
+            </>
           )}
         </header>
 

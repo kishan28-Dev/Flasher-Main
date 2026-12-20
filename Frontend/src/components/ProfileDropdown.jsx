@@ -1,9 +1,9 @@
-import { User, Heart, ShoppingCart, LogOut } from 'lucide-react';
+import { User, Heart, ShoppingCart, LogOut, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const ProfileDropdown = () => {
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -24,6 +24,9 @@ const ProfileDropdown = () => {
              <li><Link to="/profile" className="flex items-center space-x-3 hover:text-white transition-colors"><User size={20} /><span>Profile</span></Link></li>
              <li><Link to="/orders" className="flex items-center space-x-3 hover:text-white transition-colors"><ShoppingCart size={20} /><span>Orders</span></Link></li>
              <li><Link to="/wishlist" className="flex items-center space-x-3 hover:text-white transition-colors"><Heart size={20} /><span>Wishlist</span></Link></li>
+             {isAdmin && (
+               <li><Link to="/admin" className="flex items-center space-x-3 hover:text-white transition-colors"><ShieldCheck size={20} /><span>Admin</span></Link></li>
+             )}
              <li onClick={handleLogout} className="flex items-center space-x-3 hover:text-white cursor-pointer transition-colors pt-3 border-t border-gray-700 mt-3"><LogOut size={20} /><span>Logout</span></li>
           </ul>
         </div>

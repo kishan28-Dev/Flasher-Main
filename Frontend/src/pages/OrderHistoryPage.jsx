@@ -2,11 +2,30 @@ import { useState, useEffect } from 'react';
 import { useOrder } from '../context/OrderContext';
 import { Link } from 'react-router-dom';
 import { formatCurrency } from '../utils/currencyFormatter';
+import toast from 'react-hot-toast';
+
+const STATUS_STYLE = {
+    Processing: 'bg-blue-500/20 text-blue-300',
+    Shipped: 'bg-yellow-500/20 text-yellow-400',
+    Delivered: 'bg-green-500/20 text-green-400',
+    Cancelled: 'bg-gray-500/20 text-gray-400',
+};
 
 const OrderHistoryPage = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
-    const { getMyOrders } = useOrder();
+    const { getMyOrders, cancelOrder } = useOrder();
+
+    const handleCancel = async (orderId) => {
+        if (!window.confirm('Cancel this order?')) return;
+        const result = await cancelOrder(orderId);
+        if (result.success) {
+            setOrders((list) => list.map((o) => (o._id === orderId ? result.order : o)));
+            toast.success(result.message);
+        } else {
+            toast.error(result.message);
+        }
+    };
 
     useEffect(() => {
         const fetchOrders = async () => {
@@ -46,25 +65,32 @@ const OrderHistoryPage = () => {
                             <div className="flex justify-between items-center mb-4 pb-4 border-b border-gray-700">
                                 <div>
                                     <h2 className="font-bold text-lg">Order ID: <span className="text-gray-400 font-mono text-sm">{order._id}</span></h2>
-                                    <p className="text-sm text-gray-500">Placed on {new Date(order.createdAt).toLocaleDateString()}</p>
+                                    <p className="text-sm text-gray-500">Placed on {new Date(order.createdAt).toLocaleDateString('en-IN')}</p>
                                 </div>
-                                <div className={`px-3 py-1 text-sm rounded-full ${order.orderStatus === 'Delivered' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                                <div className={`px-3 py-1 text-sm rounded-full ${STATUS_STYLE[order.orderStatus] || STATUS_STYLE.Processing}`}>
                                     {order.orderStatus}
                                 </div>
                             </div>
                             <div className="space-y-3 mb-4">
-                                {order.orderItems.map(item => (
-                                    <div key={item.product} className="flex items-center space-x-4">
+                                {order.orderItems.map((item, index) => (
+                                    <div key={`${item.product}-${item.size || index}`} className="flex items-center space-x-4">
                                         <img src={item.image} alt={item.name} className="w-16 h-20 object-cover rounded-md"/>
                                         <div>
                                             <p className="font-semibold">{item.name}</p>
-                                            <p className="text-sm text-gray-400">Qty: {item.quantity}</p>
+                                            <p className="text-sm text-gray-400">{item.size && `Size ${item.size} · `}Qty: {item.quantity} · {formatCurrency(item.price)}</p>
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                             <div className="text-right font-bold text-xl border-t border-gray-700 pt-4">
-                                Total: {formatCurrency(order.totalPrice)}
+                            <div className="flex flex-wrap justify-between items-end gap-4 border-t border-gray-700 pt-4">
+                                <div className="text-sm text-gray-400">
+                                    {order.shippingInfo?.fullName && <p>Deliver to: {order.shippingInfo.fullName}, {order.shippingInfo.city} {order.shippingInfo.pinCode}</p>}
+                                    <p>Payment: Cash on Delivery{order.shippingPrice ? ` · Delivery ${formatCurrency(order.shippingPrice)}` : ''}</p>
+                                    {order.orderStatus === 'Processing' && (
+                                        <button onClick={() => handleCancel(order._id)} className="text-red-400 hover:underline mt-2">Cancel order</button>
+                                    )}
+                                </div>
+                                <div className="font-bold text-xl">Total: {formatCurrency(order.totalPrice)}</div>
                             </div>
                         </div>
                     ))}

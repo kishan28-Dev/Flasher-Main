@@ -1,8 +1,8 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth();
+const ProtectedRoute = ({ children, adminOnly = false }) => {
+  const { isAuthenticated, isAdmin, loading } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -14,6 +14,11 @@ const ProtectedRoute = ({ children }) => {
     // Redirect them to the /login page, but save the current location they were
     // trying to go to. This allows us to send them back after they log in.
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // Admin pages: logged-in non-admins go back to the home page.
+  if (adminOnly && !isAdmin) {
+    return <Navigate to="/" replace />;
   }
 
   return children;

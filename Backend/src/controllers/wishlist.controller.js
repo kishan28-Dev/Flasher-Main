@@ -1,73 +1,54 @@
-import mongoose from "mongoose";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { Wishlist } from "../models/wishlist.model.js";
 import { Product } from "../models/product.model.js";
 
-const getUserWishlist = asyncHandler(async (req, res) => {
-  const wishlist = await Wishlist.findOne({ owner: req.user._id }).populate(
+async function getWishlistView(userId) {
+  const wishlist = await Wishlist.findOne({ owner: userId }).populate(
     "items.product",
-    "name price productImage"
+    "name price productImage stock"
   );
+  // Drop items whose product was deleted.
+  const items = (wishlist?.items || []).filter((item) => item.product);
+  return { items };
+}
 
-  if (!wishlist) {
-    // If a user has no wishlist yet, return an empty one for a consistent frontend experience
-    return res
-      .status(200)
-      .json(new ApiResponse(200, { items: [] }, "Wishlist is empty"));
-  }
-
+const getUserWishlist = asyncHandler(async (req, res) => {
   return res
     .status(200)
-    .json(new ApiResponse(200, wishlist, "Wishlist fetched successfully"));
+    .json(new ApiResponse(200, await getWishlistView(req.user._id), "Wishlist fetched successfully"));
 });
 
 const addOrRemoveFromWishlist = asyncHandler(async (req, res) => {
   const { productId } = req.body;
   const userId = req.user._id;
 
-  if (!mongoose.isValidObjectId(productId)) {
-    throw new ApiError(400, "Invalid Product ID");
-  }
-
-  const product = await Product.findById(productId);
-  if (!product) {
+  if (!(await Product.exists({ _id: productId }))) {
     throw new ApiError(404, "Product not found");
   }
 
-  // Find user's wishlist, or create one if it doesn't exist
-  let wishlist = await Wishlist.findOne({ owner: userId });
-  if (!wishlist) {
-    wishlist = await Wishlist.create({ owner: userId, items: [] });
-  }
-
-  const productIndex = wishlist.items.findIndex(
-    (item) => item.product.toString() === productId
+  // Try to remove it first; if nothing was removed, add it.
+  // Two quick taps can no longer add the same product twice.
+  const removed = await Wishlist.updateOne(
+    { owner: userId, "items.product": productId },
+    { $pull: { items: { product: productId } } }
   );
 
-  let message = "";
-  if (productIndex > -1) {
-    // Product exists in wishlist, so remove it
-    wishlist.items.splice(productIndex, 1);
-    message = "Product removed from wishlist";
-  } else {
-    // Product does not exist, so add it
-    wishlist.items.push({ product: productId });
+  let message = "Product removed from wishlist";
+  if (removed.modifiedCount === 0) {
+    await Wishlist.updateOne(
+      { owner: userId, "items.product": { $ne: productId } },
+      { $push: { items: { product: productId } } },
+      { upsert: true }
+    ).catch((err) => {
+      // Duplicate key = the wishlist already has this product (a parallel tap). That is fine.
+      if (err.code !== 11000) throw err;
+    });
     message = "Product added to wishlist";
   }
 
-  await wishlist.save();
-
-  // Fetch the updated wishlist with populated product details
-  const updatedWishlist = await Wishlist.findById(wishlist._id).populate(
-    "items.product",
-    "name price productImage"
-  );
-
-  return res
-    .status(200)
-    .json(new ApiResponse(200, updatedWishlist, message));
+  return res.status(200).json(new ApiResponse(200, await getWishlistView(userId), message));
 });
 
 export { getUserWishlist, addOrRemoveFromWishlist };

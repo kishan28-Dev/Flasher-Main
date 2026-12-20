@@ -5,6 +5,7 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom'; // Import Link
 import api from '../api';
+import ProductCard from '../components/ProductCard';
 
 const Jarvis = () => {
   const [file, setFile] = useState(null);
@@ -12,12 +13,17 @@ const Jarvis = () => {
   const [analysis, setAnalysis] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(''); // Can be 'auth', or a string message
+  const [gender, setGender] = useState('');
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
     if (selectedFile) {
-      if (selectedFile.size > 5 * 1024 * 1024) { // 5MB limit
-        toast.error("File is too large. Please upload an image under 5MB.");
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(selectedFile.type)) {
+        toast.error("Please choose a JPG, PNG or WEBP photo.");
+        return;
+      }
+      if (selectedFile.size > 4 * 1024 * 1024) { // the server accepts up to 4 MB
+        toast.error("File is too large. Please upload an image under 4MB.");
         return;
       }
       setFile(selectedFile);
@@ -39,6 +45,7 @@ const Jarvis = () => {
 
     const formData = new FormData();
     formData.append("photo", file);
+    if (gender) formData.append("gender", gender);
 
     try {
       const response = await api.post('/jarvis/analyze', formData, {
@@ -107,7 +114,16 @@ const Jarvis = () => {
                 ) : (
                   <Upload className="h-12 w-12 text-gray-500 mb-4" />
                 )}
-                <p className="mb-4 text-gray-400">{file ? file.name : 'Drag & drop or click to upload'}</p>
+                <p className="mb-4 text-gray-400">{file ? file.name : 'Click to upload a photo'}</p>
+              </label>
+              <label className="mb-4 text-sm text-gray-400 flex items-center gap-2">
+                Show me products for
+                <select value={gender} onChange={(e) => setGender(e.target.value)} className="bg-gray-800 text-white rounded px-2 py-1">
+                  <option value="">Everyone</option>
+                  <option value="Men">Men</option>
+                  <option value="Women">Women</option>
+                  <option value="Kids">Kids</option>
+                </select>
               </label>
               <button onClick={handleAnalyzeClick} disabled={!file} className="bg-brand-accent text-white font-bold py-3 px-8 rounded-md hover:bg-opacity-80 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
                 Analyze Photo
@@ -130,6 +146,7 @@ const Jarvis = () => {
                     <div>
                         <p className="text-gray-400">Detected Skin Tone:</p>
                         <p className="text-xl font-bold">{analysis.skinTone.name}</p>
+                        <p className="text-xs text-gray-500">Your photo is never saved.</p>
                     </div>
                 </div>
                 <h3 className="text-xl font-bold mt-8 mb-4">Recommended Colors:</h3>
@@ -141,12 +158,47 @@ const Jarvis = () => {
                         </div>
                     ))}
                 </div>
+                {analysis.avoidColors?.length > 0 && (
+                  <>
+                    <h3 className="text-xl font-bold mt-8 mb-4">Go easy on:</h3>
+                    <div className="flex flex-wrap gap-3">
+                      {analysis.avoidColors.map(color => (
+                        <div key={color.name} className="flex items-center space-x-2 bg-gray-800 p-2 rounded-md">
+                          <div style={{ backgroundColor: color.hex }} className="w-6 h-6 rounded-sm border border-gray-600"></div>
+                          <span className="capitalize">{color.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {analysis.styleTips?.length > 0 && (
+                  <>
+                    <h3 className="text-xl font-bold mt-8 mb-4">Style tips:</h3>
+                    <ul className="list-disc list-inside text-gray-300 space-y-1">
+                      {analysis.styleTips.map(tip => <li key={tip}>{tip}</li>)}
+                    </ul>
+                  </>
+                )}
                  <button onClick={() => { setFile(null); setPreview(null); setAnalysis(null); }} className="w-full mt-8 text-brand-accent hover:underline">
                     Analyze Another Photo
                  </button>
              </div>
           )}
         </div>
+
+        {/* New: products from our store in the colours that suit you */}
+        {analysis && !loading && !error && (
+          <div className="mt-16 max-w-6xl mx-auto">
+            <h3 className="text-3xl font-primary tracking-widest uppercase mb-6">Picked for you</h3>
+            {analysis.recommendedProducts?.length ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-left">
+                {analysis.recommendedProducts.map(product => <ProductCard key={product._id} product={product} />)}
+              </div>
+            ) : (
+              <p className="text-gray-400">We don't have pieces in these colours right now. Check back soon!</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

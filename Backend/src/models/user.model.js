@@ -45,20 +45,17 @@ const userSchema = new Schema(
   { timestamps: true }
 );
 
-// Middleware to hash the password before saving
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
-
+// Hash the password whenever it is new or changed.
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
   this.password = await bcrypt.hash(this.password, 10);
-  next();
 });
 
-// Method to check if the password is correct
 userSchema.methods.isPasswordCorrect = async function (password) {
-  return await bcrypt.compare(password, this.password);
+  if (!password) return false;
+  return bcrypt.compare(password, this.password);
 };
 
-// Method to generate an access token
 userSchema.methods.generateAccessToken = function () {
   return jwt.sign(
     {
@@ -68,23 +65,14 @@ userSchema.methods.generateAccessToken = function () {
       fullName: this.fullName,
     },
     process.env.ACCESS_TOKEN_SECRET,
-    {
-      expiresIn: process.env.ACCESS_TOKEN_EXPIRY,
-    }
+    { expiresIn: process.env.ACCESS_TOKEN_EXPIRY || "1d" }
   );
 };
 
-// Method to generate a refresh token
 userSchema.methods.generateRefreshToken = function () {
-  return jwt.sign(
-    {
-      _id: this._id,
-    },
-    process.env.REFRESH_TOKEN_SECRET,
-    {
-      expiresIn: process.env.REFRESH_TOKEN_EXPIRY,
-    }
-  );
+  return jwt.sign({ _id: this._id }, process.env.REFRESH_TOKEN_SECRET, {
+    expiresIn: process.env.REFRESH_TOKEN_EXPIRY || "10d",
+  });
 };
 
 export const User = mongoose.model("User", userSchema);

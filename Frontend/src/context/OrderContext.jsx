@@ -35,9 +35,19 @@ export const OrderProvider = ({ children }) => {
     }
   }, [isAuthenticated]); // Memoize with isAuthenticated as a dependency
 
+  const cancelOrder = useCallback(async (orderId) => {
+    try {
+      const response = await api.post(`/orders/${orderId}/cancel`);
+      return { success: true, order: response.data.data, message: "Order cancelled" };
+    } catch (error) {
+      return { success: false, message: error.response?.data?.message || "An error occurred" };
+    }
+  }, []);
+
   const value = {
     createOrder,
     getMyOrders,
+    cancelOrder,
   };
 
   return (

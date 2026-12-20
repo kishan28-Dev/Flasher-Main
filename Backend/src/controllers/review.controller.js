@@ -4,115 +4,75 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { Review } from "../models/review.model.js";
 import { Product } from "../models/product.model.js";
 import { Order } from "../models/order.model.js";
-import mongoose from "mongoose";
 
+// Recalculates a product's average rating from its reviews.
+async function refreshProductRating(productId) {
+  const reviews = await Review.find({ product: productId }).select("rating").lean();
+  const total = reviews.reduce((sum, review) => sum + review.rating, 0);
+  await Product.updateOne(
+    { _id: productId },
+    {
+      $set: {
+        ratings: reviews.length ? Math.round((total / reviews.length) * 10) / 10 : 0,
+        numOfReviews: reviews.length,
+      },
+    }
+  );
+}
+
+// POST /reviews  { productId, rating, comment }
 const createOrUpdateProductReview = asyncHandler(async (req, res) => {
-  const { rating, comment, productId } = req.body;
+  const { rating, comment, productId } = req.body; // already checked by the validator
   const userId = req.user._id;
 
-  if (!mongoose.isValidObjectId(productId)) {
-    throw new ApiError(400, "Invalid Product ID");
-  }
+  const product = await Product.findById(productId).select("_id");
+  if (!product) throw new ApiError(404, "Product not found");
 
-  // Optional but recommended: Check if the user has purchased the product
-  const hasPurchased = await Order.findOne({
+  // Only people who bought and received the product can review it.
+  const hasPurchased = await Order.exists({
     owner: userId,
     "orderItems.product": productId,
     orderStatus: "Delivered",
   });
-
   if (!hasPurchased) {
     throw new ApiError(403, "You can only review products you have purchased and received.");
   }
-  
-  const product = await Product.findById(productId);
-  if (!product) {
-    throw new ApiError(404, "Product not found");
-  }
 
-  let review = await Review.findOne({ product: productId, user: userId });
+  // One review per user per product: update it if it exists, create it if not.
+  const review = await Review.findOneAndUpdate(
+    { product: productId, user: userId },
+    { $set: { rating, comment } },
+    { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+  );
 
-  if (review) {
-    // Update existing review
-    review.rating = rating;
-    review.comment = comment;
-    await review.save();
-  } else {
-    // Create a new review
-    review = await Review.create({
-      rating,
-      comment,
-      product: productId,
-      user: userId,
-    });
-  }
-
-  // --- Update Product's aggregate review data ---
-  // Find all reviews for the product to calculate the new average
-  const reviews = await Review.find({ product: productId });
-  const numOfReviews = reviews.length;
-  
-  const totalRating = reviews.reduce((acc, item) => item.rating + acc, 0);
-  const averageRating = totalRating / numOfReviews;
-  
-  product.numOfReviews = numOfReviews;
-  product.ratings = averageRating;
-
-  await product.save({ validateBeforeSave: false });
+  await refreshProductRating(product._id);
 
   return res.status(200).json(new ApiResponse(200, review, "Review submitted successfully"));
 });
 
+// GET /reviews/product/:productId
 const getProductReviews = asyncHandler(async (req, res) => {
-    const { productId } = req.params;
+  const reviews = await Review.find({ product: req.params.productId })
+    .populate("user", "fullName avatar")
+    .sort({ createdAt: -1 });
 
-    if (!mongoose.isValidObjectId(productId)) {
-        throw new ApiError(400, "Invalid Product ID");
-    }
-
-    const reviews = await Review.find({ product: productId }).populate("user", "fullName avatar");
-    
-    return res.status(200).json(new ApiResponse(200, reviews, "Reviews fetched successfully"));
+  return res.status(200).json(new ApiResponse(200, reviews, "Reviews fetched successfully"));
 });
 
+// DELETE /reviews/:reviewId  (owner of the review, or an admin)
 const deleteReview = asyncHandler(async (req, res) => {
-    const { reviewId } = req.params;
-    const userId = req.user._id;
+  const review = await Review.findById(req.params.reviewId);
+  if (!review) throw new ApiError(404, "Review not found");
 
-    if (!mongoose.isValidObjectId(reviewId)) {
-        throw new ApiError(400, "Invalid Review ID");
-    }
+  if (review.user.toString() !== req.user._id.toString() && req.user.role !== "ADMIN") {
+    throw new ApiError(403, "You are not authorized to delete this review");
+  }
 
-    const review = await Review.findById(reviewId);
+  await review.deleteOne();
+  // The old code crashed here if the product had been deleted in the meantime.
+  await refreshProductRating(review.product);
 
-    if (!review) {
-        throw new ApiError(404, "Review not found");
-    }
-
-    // Check if the user owns the review or is an admin
-    if (review.user.toString() !== userId.toString() && req.user.role !== 'ADMIN') {
-        throw new ApiError(403, "You are not authorized to delete this review");
-    }
-
-    const productId = review.product;
-    await review.deleteOne();
-    
-    // --- Update Product's aggregate review data after deletion ---
-    const reviews = await Review.find({ product: productId });
-    const product = await Product.findById(productId);
-    
-    if (reviews.length > 0) {
-        const totalRating = reviews.reduce((acc, item) => item.rating + acc, 0);
-        product.ratings = totalRating / reviews.length;
-        product.numOfReviews = reviews.length;
-    } else {
-        product.ratings = 0;
-        product.numOfReviews = 0;
-    }
-    
-    await product.save({ validateBeforeSave: false });
-
-    return res.status(200).json(new ApiResponse(200, {}, "Review deleted successfully"));
+  return res.status(200).json(new ApiResponse(200, {}, "Review deleted successfully"));
 });
 
 export { createOrUpdateProductReview, getProductReviews, deleteReview };

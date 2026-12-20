@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Mail, KeyRound } from 'lucide-react';
 
 const LoginPage = () => {
@@ -9,6 +9,9 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Go back to the page that asked for login (set by ProtectedRoute), or home.
+  const from = location.state?.from?.pathname || '/';
 
   const handleChange = (e) => {
     setCredentials({ ...credentials, [e.target.name]: e.target.value });
@@ -22,7 +25,7 @@ const LoginPage = () => {
       // Use the email for the 'username' field if your backend accepts it
       const response = await login({ email: credentials.email, password: credentials.password });
       if (response.success) {
-        navigate('/'); // Redirect to home on successful login
+        navigate(from, { replace: true });
       } else {
         setError(response.message || 'Login failed. Please check your credentials.');
       }

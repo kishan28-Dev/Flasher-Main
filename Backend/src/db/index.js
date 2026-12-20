@@ -1,18 +1,11 @@
 import mongoose from "mongoose";
 import { DB_NAME } from "../constants.js";
 
+// dbName works for every kind of connection string, including Atlas strings
+// that end with "?retryWrites=true" (adding "/flasher" to those would break them).
 const connectDB = async () => {
-  try {
-    const connectionInstance = await mongoose.connect(
-      `${process.env.MONGODB_URI}/${DB_NAME}`
-    );
-    console.log(
-      `\n MongoDB connected !! DB HOST: ${connectionInstance.connection.host}`
-    );
-  } catch (error) {
-    console.error("MONGODB connection FAILED: ", error);
-    process.exit(1);
-  }
+  const connectionInstance = await mongoose.connect(process.env.MONGODB_URI, { dbName: DB_NAME });
+  console.log(`MongoDB connected. DB host: ${connectionInstance.connection.host}`);
 };
 
 export default connectDB;

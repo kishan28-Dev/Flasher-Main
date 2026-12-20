@@ -39,11 +39,11 @@ const Header = () => {
             <Link to="/" className="text-4xl md:text-5xl font-primary font-bold tracking-widest text-white hover:text-brand-accent transition-colors duration-300">
                 FLASHER
             </Link>
-            <nav className="hidden md:flex items-center gap-x-8 uppercase text-sm tracking-wider h-[78px]">
+            <nav className="hidden lg:flex items-center gap-x-6 uppercase text-sm tracking-wider h-[78px]">
                 {navLinks.map((navItem) => (
                   <div 
                     key={navItem.id}
-                    className="py-6 h-full flex items-center"
+                    className="py-6 h-full flex items-center whitespace-nowrap"
                     onMouseEnter={() => setActiveMenu(navItem.columns ? navItem.id : null)}
                   >
                      <NavLink 

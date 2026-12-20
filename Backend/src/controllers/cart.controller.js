@@ -1,107 +1,102 @@
-import mongoose from "mongoose";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { Cart } from "../models/cart.model.js";
 import { Product } from "../models/product.model.js";
 
-const getUserCart = asyncHandler(async (req, res) => {
-  const cart = await Cart.findOne({ owner: req.user._id }).populate({
+const MAX_PER_ITEM = 10;
+
+const sameLine = (item, productId, size) =>
+  item.product.toString() === String(productId) && (item.size || "") === (size || "");
+
+// Returns the cart in one fixed shape: { cart: { items }, cartTotalPrice, itemCount }.
+// The total is worked out on the server. Items whose product was deleted are dropped.
+export async function getCartView(userId) {
+  const cart = await Cart.findOne({ owner: userId }).populate({
     path: "items.product",
-    select: "name price productImage stock",
+    select: "name price productImage stock sizes",
   });
 
-  // --- THE FIX IS HERE ---
-  if (!cart) {
-    // If the cart doesn't exist, send back a structured empty cart object
-    // that matches the shape of a real cart response.
-    return res
-      .status(200)
-      .json(new ApiResponse(200, { cart: { items: [] }, cartTotalPrice: 0 }, "Cart is empty"));
+  if (!cart) return { cart: { items: [] }, cartTotalPrice: 0, itemCount: 0 };
+
+  const items = cart.items.filter((item) => item.product);
+  if (items.length !== cart.items.length) {
+    cart.items = items;
+    await cart.save();
   }
-  // --- END OF FIX ---
 
-  // Optional: Calculate total price on the backend
-  let cartTotalPrice = 0;
-  cart.items.forEach(item => {
-    if (item.product) {
-      cartTotalPrice += item.product.price * item.quantity;
-    }
-  });
+  const total = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  return res.status(200).json(new ApiResponse(200, { cart, cartTotalPrice }, "Cart fetched successfully"));
+  return { cart: { _id: cart._id, items }, cartTotalPrice: Math.round(total * 100) / 100, itemCount };
+}
+
+const getUserCart = asyncHandler(async (req, res) => {
+  const cart = await getCartView(req.user._id);
+  return res.status(200).json(new ApiResponse(200, cart, "Cart fetched successfully"));
 });
 
 const addItemToCart = asyncHandler(async (req, res) => {
-    const { productId, quantity = 1 } = req.body;
-    const userId = req.user._id;
+  const { productId, quantity } = req.body; // quantity is already a whole number (see validator)
 
-    if (!mongoose.isValidObjectId(productId)) {
-        throw new ApiError(400, "Invalid Product ID");
-    }
+  const product = await Product.findById(productId).select("stock sizes");
+  if (!product) throw new ApiError(404, "Product not found");
 
-    const product = await Product.findById(productId);
-    if (!product) throw new ApiError(404, "Product not found");
-    if (product.stock < quantity) throw new ApiError(400, "Not enough stock available");
+  const size = req.body.size || product.sizes?.[0] || "";
+  if (product.sizes?.length && !product.sizes.includes(size)) {
+    throw new ApiError(400, `Size ${size} is not available for this product`);
+  }
 
-    let cart = await Cart.findOne({ owner: userId });
-    if (!cart) {
-        cart = await Cart.create({ owner: userId, items: [] });
-    }
+  let cart = await Cart.findOne({ owner: req.user._id });
+  if (!cart) cart = new Cart({ owner: req.user._id, items: [] });
 
-    const productIndex = cart.items.findIndex(item => item.product.toString() === productId);
+  const existing = cart.items.find((item) => sameLine(item, productId, size));
+  const newQuantity = (existing?.quantity || 0) + quantity;
 
-    if (productIndex > -1) {
-        // Product already in cart, update quantity
-        cart.items[productIndex].quantity += quantity;
-    } else {
-        // Add new product to cart
-        cart.items.push({ product: productId, quantity });
-    }
-    
-    await cart.save();
+  if (newQuantity > MAX_PER_ITEM) throw new ApiError(400, `You can add at most ${MAX_PER_ITEM} of one item`);
+  if (newQuantity > product.stock) throw new ApiError(400, `Only ${product.stock} left in stock`);
 
-    return res.status(200).json(new ApiResponse(200, cart, "Item added to cart"));
+  if (existing) existing.quantity = newQuantity;
+  else cart.items.push({ product: productId, size, quantity });
+
+  await cart.save();
+
+  return res.status(200).json(new ApiResponse(200, await getCartView(req.user._id), "Item added to cart"));
 });
 
 const updateCartItemQuantity = asyncHandler(async (req, res) => {
-    const { productId, quantity } = req.body;
-    const userId = req.user._id;
+  const { productId, size = "", quantity } = req.body;
 
-    if (!mongoose.isValidObjectId(productId) || !quantity || quantity < 1) {
-        throw new ApiError(400, "Valid Product ID and quantity are required");
-    }
-    
-    const cart = await Cart.findOne({ owner: userId });
-    if (!cart) throw new ApiError(404, "Cart not found");
+  const cart = await Cart.findOne({ owner: req.user._id });
+  if (!cart) throw new ApiError(404, "Cart not found");
 
-    const productIndex = cart.items.findIndex(item => item.product.toString() === productId);
-    if (productIndex === -1) throw new ApiError(404, "Product not in cart");
+  const item = cart.items.find((line) => sameLine(line, productId, size));
+  if (!item) throw new ApiError(404, "Product not in cart");
 
-    cart.items[productIndex].quantity = quantity;
-    await cart.save();
-    
-    return res.status(200).json(new ApiResponse(200, cart, "Cart item quantity updated"));
+  const product = await Product.findById(productId).select("stock");
+  if (!product) throw new ApiError(404, "Product not found");
+  if (quantity > product.stock) throw new ApiError(400, `Only ${product.stock} left in stock`);
+
+  item.quantity = quantity;
+  await cart.save();
+
+  return res.status(200).json(new ApiResponse(200, await getCartView(req.user._id), "Cart item quantity updated"));
 });
 
-
+// DELETE /cart/item/:productId?size=M   (no size = remove every size of that product)
 const removeItemFromCart = asyncHandler(async (req, res) => {
-    const { productId } = req.params; // Get ID from URL parameter
-    const userId = req.user._id;
+  const { productId } = req.params;
+  const size = req.query.size;
 
-    if (!mongoose.isValidObjectId(productId)) {
-        throw new ApiError(400, "Invalid Product ID");
-    }
+  const cart = await Cart.findOne({ owner: req.user._id });
+  if (!cart) throw new ApiError(404, "Cart not found");
 
-    const cart = await Cart.findOneAndUpdate(
-        { owner: userId },
-        { $pull: { items: { product: productId } } },
-        { new: true } // Return the updated document
-    );
+  cart.items = cart.items.filter((item) =>
+    size === undefined ? item.product.toString() !== productId : !sameLine(item, productId, size)
+  );
+  await cart.save();
 
-    if (!cart) throw new ApiError(404, "Cart not found or item not in cart");
-
-    return res.status(200).json(new ApiResponse(200, cart, "Item removed from cart"));
+  return res.status(200).json(new ApiResponse(200, await getCartView(req.user._id), "Item removed from cart"));
 });
 
 export { getUserCart, addItemToCart, updateCartItemQuantity, removeItemFromCart };

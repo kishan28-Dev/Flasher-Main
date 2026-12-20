@@ -43,8 +43,8 @@ const RegisterPage = () => {
     try {
       const response = await register(data);
       if (response.success) {
-        setSuccess('Registration successful! Redirecting to login...');
-        setTimeout(() => navigate('/login'), 2000);
+        setSuccess('Account created! Welcome to FLASHER.');
+        setTimeout(() => navigate('/'), 1000);
       } else {
         setError(response.message || 'Registration failed. Please try again.');
       }
@@ -65,8 +65,8 @@ const RegisterPage = () => {
           <div className="relative"><User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} /><input type="text" name="fullName" placeholder="Full Name" onChange={handleChange} required className="w-full bg-gray-800 text-white pl-10 pr-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-accent"/></div>
           <div className="relative"><User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} /><input type="text" name="username" placeholder="Username" onChange={handleChange} required className="w-full bg-gray-800 text-white pl-10 pr-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-accent"/></div>
           <div className="relative"><Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} /><input type="email" name="email" placeholder="Email" onChange={handleChange} required className="w-full bg-gray-800 text-white pl-10 pr-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-accent"/></div>
-          <div className="relative"><KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} /><input type="password" name="password" placeholder="Password" onChange={handleChange} required className="w-full bg-gray-800 text-white pl-10 pr-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-accent"/></div>
-          <div><label htmlFor="avatar" className="text-sm text-gray-400">Avatar (Optional)</label><input type="file" name="avatar" id="avatar" onChange={handleFileChange} className="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand-accent/20 file:text-brand-accent hover:file:bg-brand-accent/30 mt-1"/></div>
+          <div className="relative"><KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} /><input type="password" name="password" placeholder="Password (min 6 characters)" minLength={6} onChange={handleChange} required className="w-full bg-gray-800 text-white pl-10 pr-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-accent"/></div>
+          <div><label htmlFor="avatar" className="text-sm text-gray-400">Avatar (Optional)</label><input type="file" name="avatar" id="avatar" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} className="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand-accent/20 file:text-brand-accent hover:file:bg-brand-accent/30 mt-1"/></div>
           <button type="submit" disabled={loading} className="w-full bg-brand-accent text-white font-bold py-3 rounded-md hover:bg-opacity-80 transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed">
             {loading ? 'Creating...' : 'CREATE ACCOUNT'}
           </button>

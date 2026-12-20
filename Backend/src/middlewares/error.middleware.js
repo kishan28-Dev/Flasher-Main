@@ -1,46 +1,49 @@
+import multer from "multer";
 import { ApiError } from "../utils/ApiError.js";
-import mongoose from "mongoose";
 
+const notFoundHandler = (req, res, next) => {
+  next(new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`));
+};
+
+// Turns every error into the same JSON shape: { success, statusCode, message, errors, data }.
+// eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
   let error = err;
 
-  // If the error is not an instance of our custom ApiError, it might be an unhandled error.
-  // We should convert it to an ApiError for a consistent response format.
   if (!(error instanceof ApiError)) {
-    // Check for Mongoose bad ObjectId
-    if (err.name === 'CastError' && err.kind === 'ObjectId') {
-        const message = `Resource not found. Invalid: ${err.path}`;
-        error = new ApiError(404, message);
-    } 
-    // Mongoose duplicate key
-    else if (err.code === 11000) {
-        const message = `Duplicate ${Object.keys(err.keyValue)} entered`;
-        error = new ApiError(400, message);
-    }
-    // Mongoose validation error
-    else if (err.name === 'ValidationError') {
-        const message = Object.values(err.errors).map(val => val.message).join(', ');
-        error = new ApiError(400, message);
-    }
-    // Default to 500 server error
-    else {
-      const statusCode = error.statusCode || 500;
-      const message = error.message || "Internal Server Error";
-      error = new ApiError(statusCode, message, error?.errors || [], err.stack);
+    if (err.name === "CastError" && err.kind === "ObjectId") {
+      error = new ApiError(400, `Invalid id: ${err.path}`);
+    } else if (err.code === 11000) {
+      const field = Object.keys(err.keyValue || {}).join(", ") || "value";
+      error = new ApiError(409, `This ${field} is already taken`);
+    } else if (err.name === "ValidationError") {
+      const message = Object.values(err.errors).map((val) => val.message).join(", ");
+      error = new ApiError(400, message);
+    } else if (err instanceof multer.MulterError) {
+      const message = err.code === "LIMIT_FILE_SIZE" ? "File is too large" : err.message;
+      error = new ApiError(400, message);
+    } else if (err.type === "entity.too.large") {
+      error = new ApiError(413, "Request body is too large");
+    } else if (err.type === "entity.parse.failed") {
+      error = new ApiError(400, "Request body is not valid JSON");
+    } else {
+      const statusCode = err.statusCode || err.status || 500;
+      error = new ApiError(statusCode, statusCode === 500 ? "Internal Server Error" : err.message);
+      error.stack = err.stack;
     }
   }
 
-  // Now we have a consistent ApiError object, we can send the response.
-  const response = {
-    ...error,
+  if (error.statusCode >= 500) console.error(err);
+
+  // Build the response by hand so the stack trace is never sent in production.
+  return res.status(error.statusCode).json({
+    success: false,
+    statusCode: error.statusCode,
     message: error.message,
-    ...(process.env.NODE_ENV === "development" ? { stack: error.stack } : {}), // Show stack in dev mode
-  };
-
-  // Log the error for debugging purposes
-  console.error(error);
-
-  return res.status(error.statusCode).json(response);
+    errors: error.errors || [],
+    data: null,
+    ...(process.env.NODE_ENV === "development" ? { stack: error.stack } : {}),
+  });
 };
 
-export { errorHandler };
+export { errorHandler, notFoundHandler };

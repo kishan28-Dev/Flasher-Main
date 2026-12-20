@@ -1,11 +1,17 @@
 import mongoose, { Schema } from "mongoose";
 
-const wishlistItemSchema = new Schema({
-  product: {
-    type: Schema.Types.ObjectId,
-    ref: "Product",
+// No separate _id per item, so an item is just { product }. This keeps the
+// add/remove updates simple and exact.
+const wishlistItemSchema = new Schema(
+  {
+    product: {
+      type: Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+    },
   },
-});
+  { _id: false }
+);
 
 const wishlistSchema = new Schema(
   {

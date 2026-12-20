@@ -21,6 +21,7 @@ import CheckoutPage from './pages/CheckoutPage';
 import OrderHistoryPage from './pages/OrderHistoryPage';
 import SearchPage from './pages/SearchPage';
 import ProfilePage from './pages/ProfilePage';
+import AdminPage from './pages/AdminPage';
 
 // We define the animation logic directly in the main App component
 const pageVariants = {
@@ -36,7 +37,7 @@ const AppContent = () => {
   const location = useLocation();
 
   return (
-    <div className="relative bg-black">
+    <div className="relative bg-black overflow-x-hidden">
       <GlobalLoader />
       <Header />
       <SocialIcons />
@@ -68,6 +69,7 @@ const AppContent = () => {
                 <Route path="/wishlist" element={<ProtectedRoute><WishlistPage /></ProtectedRoute>} />
                 <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
                 <Route path="/orders" element={<ProtectedRoute><OrderHistoryPage /></ProtectedRoute>} />
+                <Route path="/admin" element={<ProtectedRoute adminOnly><AdminPage /></ProtectedRoute>} />
 
                 {/* --- Generic & Policy Routes --- */}
                 <Route path="/about" element={
@@ -105,12 +107,13 @@ const AppContent = () => {
                     <p>We stand behind the statement each piece makes. If you're not satisfied, you have 14 days from the delivery date to request a return or exchange. Items must be in their original, unworn condition with all tags attached.</p>
                     <h2>Process</h2>
                     <p>To initiate a return, contact our support team with your order number. We don't do boring return forms.</p>
+                    <p>You can cancel an order yourself from the Orders page until it is shipped.</p>
                   </GenericPage>
                 }/>
                 <Route path="/shipping" element={
                   <GenericPage title="Shipping & Delivery">
-                    <h2>Domestic & International</h2>
-                    <p>We ship globally to all iconoclasts, wherever you may be. Standard shipping is free on all orders over $150. Express options are available at checkout.</p>
+                    <h2>Delivery</h2>
+                    <p>We deliver across India. Delivery is free on orders of ₹999 and above. Below that, a ₹99 delivery fee applies. Payment is Cash on Delivery.</p>
                     <h2>Timeline</h2>
                     <p>Orders are processed within 1-2 business days. Delivery times vary based on your location. You will receive a tracking number as soon as your order is dispatched.</p>
                   </GenericPage>

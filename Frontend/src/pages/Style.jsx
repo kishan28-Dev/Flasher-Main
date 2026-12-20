@@ -13,7 +13,7 @@ const Style = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const styleTitle = category ? category.name.toUpperCase() : styleName.replace('-', ' ').toUpperCase();
+  const styleTitle = category ? category.name.toUpperCase() : styleName.replace(/-/g, ' ').toUpperCase();
 
   useEffect(() => {
     const fetchCategoryProducts = async () => {
@@ -74,7 +74,7 @@ const Style = () => {
           </div>
         ) : (
            <div className="text-center py-20">
-             <h2 className="text-2xl text-gray-500">No products found for this category.</h2>
+             <h2 className="text-2xl text-gray-500">{category ? 'No products found for this category.' : 'This style is coming soon.'}</h2>
              <p className="text-gray-600">Check back later!</p>
            </div>
         )}

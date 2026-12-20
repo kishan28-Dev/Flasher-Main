@@ -1,95 +1,86 @@
+// Menu links. The four styles have their own pages (/style/...).
+// Everything else opens the smart search, so no menu link leads to an empty page.
+const search = (text) => `/search?query=${encodeURIComponent(text)}`;
+
 export const navLinks = [
   {
-    id: 'men',
-    title: 'Men',
+    id: "men",
+    title: "Men",
     columns: [
       {
-        title: 'Topwear',
+        title: "Topwear",
         links: [
-          { name: 'T-Shirts', href: '/style/men-tshirts' },
-          { name: 'Casual Shirts', href: '/style/men-casual-shirts' },
-          { name: 'Formal Shirts', href: '/style/formals' },
-          { name: 'Sweatshirts', href: '/style/men-sweatshirts' },
-          { name: 'Jackets', href: '/style/men-jackets' },
-          { name: 'Blazers & Coats', href: '/style/men-blazers' },
+          { name: "T-Shirts", href: "/style/men-tshirts" },
+          { name: "Casual Shirts", href: search("shirt for men") },
+          { name: "Hoodies & Sweaters", href: search("hoodie sweater for men") },
+          { name: "Jackets", href: search("jacket for men") },
+          { name: "Blazers & Suits", href: search("blazer suit for men") },
         ],
       },
       {
-        title: 'Indian & Festive Wear',
+        title: "Indian & Festive Wear",
         links: [
-          { name: 'Kurtas & Kurta Sets', href: '/style/ethnic' },
-          { name: 'Sherwanis', href: '/style/ethnic-sherwanis' },
-          { name: 'Nehru Jackets', href: '/style/ethnic-nehru-jackets' },
+          { name: "Kurtas", href: search("kurta for men") },
+          { name: "All Ethnic", href: "/style/ethnic" },
         ],
       },
-       {
-        title: 'Bottomwear',
+      {
+        title: "Bottomwear",
         links: [
-          { name: 'Jeans', href: '/style/men-jeans' },
-          { name: 'Casual Trousers', href: '/style/men-trousers' },
-          { name: 'Formal Trousers', href: '/style/formals' },
-          { name: 'Shorts', href: '/style/men-shorts' },
-          { name: 'Track Pants & Joggers', href: '/style/streetwear' },
+          { name: "Jeans", href: search("jeans for men") },
+          { name: "Cargo & Trousers", href: search("pants for men") },
+        ],
+      },
+      {
+        title: "Footwear",
+        links: [
+          { name: "Sneakers", href: search("sneakers") },
+          { name: "Loafers", href: search("loafers for men") },
         ],
       },
     ],
   },
   {
-    id: 'women',
-    title: 'Women',
+    id: "women",
+    title: "Women",
     columns: [
       {
-        title: 'Indian & Fusion Wear',
+        title: "Indian & Fusion Wear",
         links: [
-          { name: 'Kurtas & Suits', href: '/style/ethnic' },
-          { name: 'Sarees', href: '/style/ethnic-sarees' },
-          { name: 'Lehenga Choli', href: '/style/ethnic-lehenga' },
-          { name: 'Dresses', href: '/style/women-dresses' },
+          { name: "Kurtas & Suits", href: search("kurta for women") },
+          { name: "Sarees", href: search("saree") },
+          { name: "All Ethnic", href: "/style/ethnic" },
         ],
       },
       {
-        title: 'Western Wear',
+        title: "Western Wear",
         links: [
-          { name: 'Tops', href: '/style/women-tops' },
-          { name: 'Jeans', href: '/style/women-jeans' },
-          { name: 'T-Shirts', href: '/style/women-tshirts' },
-          { name: 'Skirts', href: '/style/women-skirts' },
-          { name: 'Jackets & Coats', href: '/style/women-jackets' },
+          { name: "Tops", href: "/style/women-tops" },
+          { name: "Sweaters & Coats", href: search("sweater coat for women") },
+          { name: "Jeans", href: search("jeans for women") },
+          { name: "Jackets & Coats", href: search("jacket for women") },
         ],
       },
       {
-        title: 'Footwear & Accessories',
+        title: "Party & Formal",
         links: [
-          { name: 'Flats & Heels', href: '/style/women-footwear' },
-          { name: 'Handbags', href: '/style/women-handbags' },
-          { name: 'Jewellery', href: '/style/women-jewellery' },
+          { name: "Gowns & Dresses", href: search("gown dress for women") },
+          { name: "All Formals", href: "/style/formals" },
         ],
       },
     ],
   },
-   {
-    id: 'kids',
-    title: 'Kids',
+  {
+    id: "kids",
+    title: "Kids",
     columns: [
       {
-        title: 'Boys Clothing',
-        links: [
-          { name: 'T-Shirts', href: '/style/kids-boys-tshirts' },
-          { name: 'Shirts', href: '/style/kids-boys-shirts' },
-          { name: 'Jeans', href: '/style/kids-boys-jeans' },
-        ],
-      },
-      {
-        title: 'Girls Clothing',
-        links: [
-          { name: 'Dresses', href: '/style/kids-girls-dresses' },
-          { name: 'Tops', href: '/style/kids-girls-tops' },
-          { name: 'T-Shirts', href: '/style/kids-girls-tshirts' },
-        ],
+        title: "Kids Clothing",
+        links: [{ name: "All Kids Wear", href: search("kids") }],
       },
     ],
   },
-  { id: 'old-money', title: 'Old Money', href: '/style/old-money' },
-  { id: 'streetwear', title: 'Streetwear', href: '/style/streetwear' },
-  { id: 'jarvis', title: 'Jarvis AI', href: '/jarvis' },
+  { id: "old-money", title: "Old Money", href: "/style/old-money" },
+  { id: "streetwear", title: "Streetwear", href: "/style/streetwear" },
+  { id: "jarvis", title: "Jarvis AI", href: "/jarvis" },
 ];
