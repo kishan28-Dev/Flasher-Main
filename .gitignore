@@ -1,0 +1,14 @@
+@"
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+Backend/public/temp/*
+!Backend/public/temp/.gitkeep
+*.log
+.DS_Store
+.vscode/
+.idea/
+"@ | Set-Content -Encoding utf8 .gitignore
+git status
